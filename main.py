@@ -21,22 +21,23 @@ import makefun_bot
 SOL = makefun_bot.LAMPORTS_PER_SOL
 
 # Sizing: small fixed stakes, a deep cash floor, never chase size.
-MAIN_STAKE = 6 * SOL // 100          # 0.06 SOL per momentum entry
+MAIN_STAKE = 4 * SOL // 100          # 0.04 SOL per momentum entry
 PROBE_STAKE = 2 * SOL // 100         # 0.02 SOL per breadth probe
 CASH_FLOOR = 5 * SOL                 # keep at least half the bankroll idle
 MAX_BUYS_PER_BATCH = 2
 MAX_PROBES = 24
+MAX_MOMENTUM_TRADES = 28            # fee drag punishes overtrading
 
 # Entry screen for a momentum buy.
-MIN_AGE_SLOTS = 90                   # let the launch scramble settle
+MIN_AGE_SLOTS = 160                   # let the launch scramble settle
 MAX_AGE_SLOTS = 6000                 # stale coins rarely restart cleanly
-MIN_REAL_RESERVE = 3 * SOL
-MIN_TRADES_SEEN = 30
+MIN_REAL_RESERVE = 6 * SOL
+MIN_TRADES_SEEN = 60
 LOOKBACK_SLOTS = 140                 # momentum measured over this window
-MIN_RISE = 0.18                      # at least +18% across the lookback
-MAX_RISE = 2.60                      # beyond +260% we are the exit liquidity
-MIN_BUY_SHARE = 0.66
-MIN_NET_FLOW = 2 * SOL
+MIN_RISE = 0.30                      # at least +30% across the lookback
+MAX_RISE = 1.60                      # beyond +260% we are the exit liquidity
+MIN_BUY_SHARE = 0.75
+MIN_NET_FLOW = 4 * SOL
 
 # Probe screen: liquid and active, nothing more.
 PROBE_MIN_RESERVE = 2 * SOL
@@ -45,11 +46,11 @@ PROBE_GAP_SLOTS = 250
 PROBE_HOLD_SLOTS = 220
 
 # Exit rules, as ratios against average entry cost.
-TAKE_PROFIT = 1.38
-HARD_STOP = 0.82
+TAKE_PROFIT = 1.30
+HARD_STOP = 0.88
 TRAIL_ARM = 1.22                     # trailing stop arms above +22%
 TRAIL_GIVEBACK = 0.88                # sell after giving back 12% from peak
-TIME_STOP_SLOTS = 2000
+TIME_STOP_SLOTS = 1200
 
 BUY_SLIPPAGE_BPS = 600
 SELL_SLIPPAGE_BPS = 900
@@ -260,7 +261,10 @@ class SecondBell:
         max_positions = int(caps.get("max_open_positions") or 20)
         room = max_positions - state.committed_position_count()
         buys = 0
+        momentum_left = MAX_MOMENTUM_TRADES - (len(self.traded_mints) - self.probes_sent)
         for mint in self.momentum_candidates(state, pending_mints):
+            if momentum_left <= 0:
+                break
             if buys >= MAX_BUYS_PER_BATCH or room <= 0:
                 break
             if state.free_cash_lamports() - MAIN_STAKE < CASH_FLOOR:
@@ -273,6 +277,7 @@ class SecondBell:
             self.entry_slot[mint] = state.slot
             buys += 1
             room -= 1
+            momentum_left -= 1
 
         if buys == 0 and room > 0:
             if state.free_cash_lamports() - PROBE_STAKE >= CASH_FLOOR:

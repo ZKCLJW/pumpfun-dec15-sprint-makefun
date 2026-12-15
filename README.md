@@ -9,11 +9,13 @@ over a fresh six-hour pump.fun window. Paper money only; no real funds move.
 ## Strategy
 
 Most fresh coins are noise, so Second Bell waits. A coin must survive its
-first minutes, gather at least 3 SOL of real reserves, and climb at least
-18% over a 140-slot lookback on mostly-buy flow before the bot risks a fixed
-0.06 SOL stake. Half the 10 SOL bankroll always stays idle. Exits are
-mechanical: +38% take-profit, -18% hard stop, a trailing give-back limit
-once a trade is up 22%, a flow-reversal exit, and a 2000-slot time stop.
+first minutes, gather at least 6 SOL of real reserves, and climb at least
+30% over a 140-slot lookback on strongly buy-dominated flow before the bot
+risks a fixed 0.04 SOL stake, at most 28 momentum trades in the window.
+Half the 10 SOL bankroll always stays idle. Exits are mechanical: +30%
+take-profit, -12% hard stop, a trailing give-back limit once a trade is up
+22%, a flow-reversal exit, and a 1200-slot time stop. A first local grade
+traded 139 coins and bled fees; this tighter screen is the revision.
 Small 0.02 SOL probes on liquid coins keep the twenty-coin breadth
 guardrail satisfied even when the momentum screen stays quiet.
 
